@@ -1,32 +1,34 @@
 # Cesta Clara
 
-Proyecto de lista de la compra que consulta precios de supermercados españoles, compara productos por precio unitario y estima el coste de una cesta. **Se publica como ejemplo de proyecto, no como servicio público ni aplicación de producción.** No contiene listas personales, bases de datos ni direcciones de una instalación privada.
+> Grocery price comparison and smarter shopping lists · Personal software project
 
-## Funcionalidades
+Compare Spanish supermarket products and prices per unit, and estimate the cost of a shopping basket. **Published as a project example, not a public service or production application.** No personal shopping lists, databases or private deployment addresses are included.
 
-- Buscar productos y añadirlos a una lista persistente.
-- Elegir supermercados, cambiar cantidades y marcar productos comprados.
-- Priorizar €/kg, €/litro o €/unidad comparable; usar el precio del envase si no hay datos unitarios.
-- Mostrar fuentes y fecha de consulta, y refrescar precios.
-- Señalar bajadas diarias de precio cuando coinciden con la fuente de promociones.
-- Comparar una cesta en una sola tienda o repartirla entre tiendas, indicando cobertura.
+## Features
 
-**Los resultados son estimaciones.** Las búsquedas pueden devolver marcas y formatos diferentes. Los totales multiplican el precio del envase seleccionado por la cantidad de la lista; no comparan necesariamente un mismo peso total ni incluyen desplazamientos.
+- Search products and add them to a persistent shopping list.
+- Select supermarkets, adjust quantities and mark items purchased.
+- Prioritize comparable prices per kilogram, litre or unit; fall back to package price when unit data is unavailable.
+- Display sources and retrieval dates, and refresh prices.
+- Flag daily price drops when matched to promotion data.
+- Compare a single-store basket or split it across stores, showing item coverage.
 
-## Arquitectura
+**Results are estimates.** Search results may differ by brand and package format. Totals multiply selected package prices by list quantities; they do not necessarily compare identical total weight or include travel costs.
 
-| Servicio | Tecnología | Función |
+## Architecture
+
+| Service | Technology | Role |
 |---|---|---|
-| `web` | Nginx + HTML/CSS/JavaScript | Interfaz y proxy a `/api/` |
-| `api` | Python 3.13 + FastAPI | Lista, búsqueda y comparación |
-| `db` | PostgreSQL 17 | Persistencia |
-| Adaptador | `grocery-cli` | Lectura de catálogos |
+| `web` | Nginx + HTML/CSS/JavaScript | Interface and `/api/` proxy |
+| `api` | Python 3.13 + FastAPI | List, search and comparison |
+| `db` | PostgreSQL 17 | Persistence |
+| Adapter | `grocery-cli` | Catalog retrieval |
 
-La API y PostgreSQL no publican puertos. La web se vincula solo a `127.0.0.1:8081`.
+The API and PostgreSQL do not publish ports. The web service binds to `127.0.0.1:8081` only.
 
-## Probar localmente
+## Run locally
 
-Necesitas Docker con Docker Compose y conexión a Internet.
+Requires Docker, Docker Compose and Internet access.
 
 ```bash
 git clone https://github.com/albertomx2/cesta-clara.git
@@ -34,7 +36,7 @@ cd cesta-clara
 cp .env.example .env
 ```
 
-Edita `.env` con una contraseña larga y única. Para evitar problemas al introducirla en la URL de PostgreSQL, usa caracteres alfanuméricos en esta versión.
+Edit `.env` with a long, unique password. Use alphanumeric characters in this version to avoid PostgreSQL URL encoding issues.
 
 ```bash
 docker compose config --quiet
@@ -43,37 +45,37 @@ docker compose ps
 curl http://localhost:8081/api/health
 ```
 
-Abre [http://localhost:8081](http://localhost:8081). Para diagnosticar: `docker compose logs --tail=50 api`. Cambiar `.env` no cambia la contraseña de una base ya inicializada; no borres un volumen con datos para resolverlo.
+Open [http://localhost:8081](http://localhost:8081). For diagnostics use `docker compose logs --tail=50 api`. Changing `.env` does not reset a previously initialized database password; do not delete a populated volume to resolve this.
 
-## Fuentes y ofertas
+## Data sources and promotions
 
-Se utiliza [grocery-cli](https://github.com/jgalea/grocery-cli), bajo licencia MIT y fijado al commit `a5c96f8e1f0f5e33d1c6cc4c89bc498d1c56dd1b` en el Dockerfile.
+The adapter uses [grocery-cli](https://github.com/jgalea/grocery-cli), licensed under MIT and pinned to commit `a5c96f8e1f0f5e33d1c6cc4c89bc498d1c56dd1b` in the Dockerfile.
 
-El código contempla Mercadona, Carrefour, Lidl, Aldi, DIA y Alcampo. La disponibilidad depende de cada catálogo y sus protecciones, y puede cambiar. Carrefour usa datos abiertos y DIA dispone de respaldo del conjunto diario de [CholloSúper](https://chollosuper.com/datos), con atribución y licencia CC BY 4.0.
+The code covers Mercadona, Carrefour, Lidl, Aldi, DIA and Alcampo. Availability depends on catalog access and protections and may change. Carrefour uses open data; DIA has a fallback using the daily [CholloSúper](https://chollosuper.com/datos) dataset, with attribution under CC BY 4.0.
 
-Las bajadas de precio se cotejan por tienda, precio y semejanza del nombre: puede haber errores y no se cubren necesariamente cupones, 2×1, tarjetas ni todas las promociones. Mercadona usa el almacén Barcelona; Aldi, la región Península; algunos datos abiertos se refieren a Granollers. Son valores de los adaptadores, no la ubicación del visitante.
+Price drops are matched by store, price and name similarity; errors are possible, and coupons, two-for-one offers, loyalty cards and all promotions are not necessarily covered. Mercadona uses the Barcelona warehouse, Aldi the mainland region, and some open data refers to Granollers. These are adapter defaults, not visitor locations.
 
-Comprueba siempre producto, formato, stock y precio en la tienda. La caché de búsqueda dura cinco minutos; la de bajadas de precio, una hora. No se ofrece información nutricional verificada.
+Always verify product, format, stock and price in the store. Search caching lasts five minutes; price-drop caching lasts one hour. No verified nutritional information is provided.
 
-## Datos y backups
+## Data and backups
 
-La lista se guarda en `compra_db`. Puedes exportarla así:
+The list is stored in `compra_db`. Export it with:
 
 ```bash
 docker compose exec -T db pg_dump -U compra compra | gzip > compra-backup.sql.gz
 ```
 
-Guarda también configuración y `.env` en un lugar privado fuera del servidor, y comprueba la recuperación. Git excluye backups y secretos. **`docker compose down -v` elimina los datos**; `docker compose down` los conserva.
+Keep configuration and `.env` privately off-server and verify restoration. Git excludes backups and secrets. **`docker compose down -v` deletes data**; `docker compose down` preserves it.
 
-El arranque crea/adapta tablas y elimina tablas antiguas llamadas `shopping_items`, `prices` y `products`. Usa una base dedicada y haz backup antes de actualizar una versión antigua.
+Startup creates/adapts tables and deletes legacy tables named `shopping_items`, `prices` and `products`. Use a dedicated database and back up before updating an older version.
 
-## Seguridad y alcance de la publicación
+## Security and publication scope
 
-Esta versión **no tiene login ni listas por usuario**: cualquier visitante puede leer y modificar la misma lista. No la expongas a Internet con datos reales sin añadir control de acceso. HTTPS no sustituye autenticación.
+This version **has no login or per-user lists**: every visitor can read and modify the shared list. Do not expose it to the Internet with real data before adding access control. HTTPS is not a substitute for authentication.
 
-Este repositorio no enlaza una demo privada ni incluye despliegue automático. Las búsquedas consultan servicios externos. No publiques `.env`, dumps, registros con datos personales ni direcciones privadas. Consulta [SECURITY.md](SECURITY.md).
+No private demo or automatic deployment is linked. Searches query external services. Never commit `.env`, dumps, logs containing personal data or private addresses. See [SECURITY.md](SECURITY.md).
 
-## Desarrollo
+## Development
 
 ```bash
 python -m unittest discover -s tests -v
@@ -82,10 +84,10 @@ node --check frontend/app.js
 docker compose config --quiet
 ```
 
-Las pruebas cubren funciones de comparación, no la disponibilidad o exactitud de todos los catálogos. Consulta [CONTRIBUTING.md](CONTRIBUTING.md).
+Tests cover comparison functions, not availability or accuracy across every catalog. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Mejoras pendientes: autenticación, listas independientes, ubicación configurable, equivalencia estricta de productos, cobertura de promociones y pruebas de integración.
+Next steps: authentication, independent lists, configurable location, stricter product equivalence, promotion coverage and integration testing.
 
-## Licencia
+## Licensing
 
-El código propio todavía no declara una licencia de reutilización. Publicar el repositorio no concede automáticamente una licencia open source. Las licencias del adaptador, datasets e imágenes son independientes.
+The original code has no declared reuse license yet. A public repository does not automatically grant an open-source license. Adapter, dataset and image licenses are independent.
