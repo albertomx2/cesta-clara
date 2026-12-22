@@ -65,6 +65,22 @@ The list is stored in `compra_db`. Export it with:
 docker compose exec -T db pg_dump -U compra compra | gzip > compra-backup.sql.gz
 ```
 
+Check that the archive can be decompressed:
+
+```bash
+gzip -t compra-backup.sql.gz
+```
+
+A successful gzip check is not sufficient to establish that the database can be restored. From a dedicated test installation (not the live database), create a fresh database and restore the dump into it:
+
+```bash
+docker compose exec -T db createdb -U compra compra_restore_check
+gzip -dc compra-backup.sql.gz | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U compra -d compra_restore_check
+docker compose exec -T db psql -U compra -d compra_restore_check -c '\dt'
+```
+
+Use a new test database name if `compra_restore_check` already exists. Inspect the restored tables and representative records before relying on the backup. Do not connect the running application to this test database. These commands illustrate a restore-check procedure; they have not been executed against your backup.
+
 Keep configuration and `.env` privately off-server and verify restoration. Git excludes backups and secrets. **`docker compose down -v` deletes data**; `docker compose down` preserves it.
 
 Startup creates/adapts tables and deletes legacy tables named `shopping_items`, `prices` and `products`. Use a dedicated database and back up before updating an older version.
